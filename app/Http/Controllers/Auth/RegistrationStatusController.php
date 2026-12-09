@@ -13,10 +13,6 @@ class RegistrationStatusController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice');
-        }
-
         if ($user->isRegistrationApproved() && $user->is_active) {
             return redirect()->route($user->dashboardRouteName());
         }

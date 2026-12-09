@@ -30,10 +30,6 @@ class EnsureAccountEligible
                 ->withErrors(['email' => 'Your account is inactive or its registration was rejected.']);
         }
 
-        if (! $user->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice');
-        }
-
         if (! $user->isRegistrationApproved()) {
             return redirect()->route('registration.status');
         }
