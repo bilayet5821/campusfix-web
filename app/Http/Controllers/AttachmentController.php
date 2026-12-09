@@ -30,7 +30,8 @@ class AttachmentController extends Controller
             [
                 'Content-Type' => $attachment->mime_type,
                 'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control' => 'private, max-age=3600',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
             ]
         );
     }
