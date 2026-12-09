@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\FeaturePermission;
+use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
@@ -37,11 +38,21 @@ class UserController extends Controller
             )
             ->when(
                 ($filters['status'] ?? '') === 'active',
-                fn (Builder $query) => $query->where('is_active', true)
+                fn (Builder $query) => $query
+                    ->where('is_active', true)
+                    ->where('registration_status', RegistrationStatus::Approved->value)
             )
             ->when(
                 ($filters['status'] ?? '') === 'inactive',
                 fn (Builder $query) => $query->where('is_active', false)
+            )
+            ->when(
+                ($filters['status'] ?? '') === 'pending',
+                fn (Builder $query) => $query->where('registration_status', RegistrationStatus::Pending->value)
+            )
+            ->when(
+                ($filters['status'] ?? '') === 'rejected',
+                fn (Builder $query) => $query->where('registration_status', RegistrationStatus::Rejected->value)
             )
             ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'teacher' THEN 2 WHEN 'staff' THEN 3 ELSE 4 END")
             ->orderBy('name')
@@ -90,6 +101,9 @@ class UserController extends Controller
             'permissions' => $permissions,
             'is_active' => (bool) ($validated['is_active'] ?? true),
             'email_verified_at' => now(),
+            'registration_status' => RegistrationStatus::Approved,
+            'approved_at' => now(),
+            'approved_by' => $request->user()->id,
         ]);
 
         return redirect()

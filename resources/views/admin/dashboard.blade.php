@@ -14,11 +14,30 @@
     $priorities = $priorityDistribution ?? collect();
     $categoriesData = $categoryDistribution ?? collect();
     $activities = $recentActivity ?? collect();
+    $registrationQueue = $pendingRegistrations ?? collect();
+    $registrationCount = $pendingRegistrationCount ?? 0;
+    $registrationsUrl = !$preview && Route::has('admin.registrations.index') ? route('admin.registrations.index') : null;
 @endphp
 
 @section('page_actions')<a class="btn btn-primary" href="{{ $issuesUrl }}">Manage Issues</a>@endsection
 
 @section('content')
+    @if ($registrationsUrl && $registrationCount > 0)
+        <section class="app-card mb-4" aria-labelledby="pending-registrations-title">
+            <div class="app-card-header">
+                <div><h2 id="pending-registrations-title">Pending role registrations</h2><p class="small text-muted-cf mb-0">{{ $registrationCount }} Teacher or Maintenance Staff request{{ $registrationCount === 1 ? '' : 's' }} awaiting review.</p></div>
+                <a class="btn btn-sm btn-outline-primary" href="{{ $registrationsUrl }}">Review all</a>
+            </div>
+            <div class="app-card-body">
+                <div class="row g-3">
+                    @foreach ($registrationQueue as $registration)
+                        <div class="col-md-6 col-xl-4"><div class="border rounded p-3 h-100"><strong class="d-block">{{ $registration->name }}</strong><span class="small text-muted-cf d-block">{{ $registration->roleLabel() }} · {{ $registration->department?->name ?? 'No department' }}</span><span class="small text-muted-cf">{{ $registration->email }}</span></div></div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     <div class="row g-3 mb-4">
         <div class="col-6 col-xl-2"><x-stat-card label="Total Reports" :value="data_get($dashboardStats, 'total', 0)" /></div>
         <div class="col-6 col-xl-2"><x-stat-card label="Submitted" :value="data_get($dashboardStats, 'submitted', 0)" tone="amber" icon="clock" /></div>

@@ -9,6 +9,12 @@ This document defines the production interfaces expected by the Blade frontend. 
 | GET | `home` | Public landing page |
 | GET | `login` | Login form |
 | POST | `login.store` | Authenticate a user |
+| GET | `register` | Public Student, Teacher, or Maintenance Staff registration form |
+| POST | `register.store` | Store a rate-limited public registration |
+| GET | `verification.notice` | Email verification prompt |
+| GET | `verification.verify` | Signed email verification endpoint |
+| POST | `verification.send` | Throttled verification-email resend |
+| GET | `registration.status` | Pending or rejected registration status |
 | POST | `logout` | End the authenticated session |
 | GET | `student.dashboard` | Student dashboard |
 | GET | `student.issues.index` | Current student's reports |
@@ -28,8 +34,11 @@ This document defines the production interfaces expected by the Blade frontend. 
 | POST | `admin.users.store` | Store a new user account |
 | GET | `admin.users.edit` | Edit user account & toggle feature access permissions |
 | PATCH | `admin.users.update` | Update user account, active status, and feature permissions |
+| GET | `admin.registrations.index` | Pending Teacher/Staff approval queue |
+| PATCH | `admin.registrations.approve` | Approve a pending role request and grant role defaults |
+| PATCH | `admin.registrations.reject` | Reject and deactivate a pending role request |
 
-Public self-registration is disabled; only administrators with `manage_users` can create accounts and grant/revoke individual feature permissions (`view_student_portal`, `create_issues`, `view_admin_dashboard`, `manage_issues`, `manage_locations`, `manage_users`) for any user type (`student`, `teacher`, `staff`, `admin`). Student show routes enforce ownership server-side.
+Public registration permits only `student`, `teacher`, and `staff`. It never accepts permissions, active state, approval state, or the `admin` role from public input. Students require verified email. Teacher and Staff registrations start pending with no permissions and require an Administrator with `manage_users` to approve them. Protected Admin user management remains able to create and manage every role. Student show routes enforce ownership server-side.
 
 ## Form fields
 
@@ -42,7 +51,8 @@ Public self-registration is disabled; only administrators with `manage_users` ca
 ### Registration: `POST register.store`
 
 - `name` — required string
-- `student_id` — required, unique student identifier
+- `role` — required; `student`, `teacher`, or `staff`
+- `student_id` — required and unique for Students; prohibited for other roles
 - `email` — required, unique email
 - `department_id` — required existing department ID
 - `phone` — nullable phone string

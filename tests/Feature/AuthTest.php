@@ -10,26 +10,13 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_page_renders_with_login_link_and_no_public_registration(): void
+    public function test_home_page_renders_with_login_and_registration_links(): void
     {
         $response = $this->get(route('home'));
 
         $response->assertOk()
             ->assertSee(route('login'))
-            ->assertDontSee('Create Student Account');
-    }
-
-    public function test_public_self_registration_routes_are_disabled(): void
-    {
-        $this->get('/register')->assertNotFound();
-        $this->post('/register', [
-            'name' => 'Unauthorized Self Signup',
-            'email' => 'self@campusfix.edu',
-            'password' => 'Password123!',
-            'password_confirmation' => 'Password123!',
-        ])->assertNotFound();
-
-        $this->assertDatabaseMissing('users', ['email' => 'self@campusfix.edu']);
+            ->assertSee(route('register'));
     }
 
     public function test_guests_are_redirected_to_login_from_protected_routes(): void

@@ -7,7 +7,7 @@
     $previewAvailable = app()->environment('local') && Route::has('preview.student.issues.create');
     $reportUrl = Route::has('student.issues.create') ? route('student.issues.create') : ($previewAvailable ? route('preview.student.issues.create') : '#get-started');
     $ctaUrl = auth()->check()
-        ? route(auth()->user()->dashboardRouteName())
+        ? route(auth()->user()->authenticatedRouteName())
         : (Route::has('login') ? route('login') : null);
 @endphp
 
@@ -215,7 +215,7 @@
                 <div class="position-relative" style="z-index: 1;">
                     <span class="section-label">Ready for what comes next</span>
                     <h2 class="section-title" id="cta-title">A better way to speak up about campus issues</h2>
-                    <p class="section-intro mb-4">Accounts and feature permissions are provisioned by the CampusFix Administrator to keep campus reporting secure.</p>
+                    <p class="section-intro mb-4">Students can register and verify their email directly. Teacher and Maintenance Staff requests are reviewed by a CampusFix Administrator before permissions are enabled.</p>
                     @if ($ctaUrl)
                         <a class="btn btn-primary btn-lg" href="{{ $ctaUrl }}">{{ auth()->check() ? 'Go to Your Portal' : 'Sign In to CampusFix' }}</a>
                     @else
