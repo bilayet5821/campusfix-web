@@ -122,6 +122,34 @@ class StaffIssueTest extends TestCase
         $this->assertSame(IssueStatus::Resolved->value, $issue->fresh()->status);
     }
 
+    public function test_submitted_assignment_waits_for_admin_review_and_disables_staff_update_form(): void
+    {
+        $staff = User::factory()->staff()->create();
+        $issue = Issue::factory()->create([
+            'assigned_to' => $staff->id,
+            'status' => IssueStatus::Submitted->value,
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('staff.issues.edit', $issue))
+            ->assertOk()
+            ->assertSee('Awaiting administrator review')
+            ->assertSee('No staff status update is available yet.')
+            ->assertSee('data-work-update-disabled="true"', false)
+            ->assertSee('<fieldset class="border-0 m-0 p-0" disabled', false)
+            ->assertDontSee('id="status"', false);
+
+        $this->actingAs($staff)
+            ->patch(route('staff.issues.update', $issue), [
+                'status' => IssueStatus::InProgress->value,
+                'work_note' => 'Attempted before administrator review.',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(IssueStatus::Submitted->value, $issue->fresh()->status);
+        $this->assertDatabaseCount('issue_status_histories', 0);
+    }
+
     public function test_staff_loses_access_immediately_after_reassignment(): void
     {
         $staff = User::factory()->staff()->create();
