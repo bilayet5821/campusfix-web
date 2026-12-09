@@ -49,7 +49,7 @@ class UserController extends Controller
             ->withQueryString();
 
         $roles = UserRole::cases();
-        $permissions = FeaturePermission::cases();
+        $permissions = FeaturePermission::configurable();
 
         return view('admin.users.index', compact('admin', 'users', 'filters', 'roles', 'permissions'));
     }
@@ -59,15 +59,17 @@ class UserController extends Controller
         $admin = $request->user();
         $departments = Department::active()->orderBy('name')->get();
         $roles = UserRole::cases();
-        $permissions = FeaturePermission::cases();
+        $permissions = FeaturePermission::configurable();
         $roleDefaults = FeaturePermission::defaultsMap();
+        $permissionRoles = FeaturePermission::rolesMap();
 
         return view('admin.users.create', compact(
             'admin',
             'departments',
             'roles',
             'permissions',
-            'roleDefaults'
+            'roleDefaults',
+            'permissionRoles'
         ));
     }
 
@@ -101,8 +103,9 @@ class UserController extends Controller
         $managedUser = $user;
         $departments = Department::active()->orderBy('name')->get();
         $roles = UserRole::cases();
-        $permissions = FeaturePermission::cases();
+        $permissions = FeaturePermission::configurable();
         $roleDefaults = FeaturePermission::defaultsMap();
+        $permissionRoles = FeaturePermission::rolesMap();
 
         return view('admin.users.edit', compact(
             'admin',
@@ -110,7 +113,8 @@ class UserController extends Controller
             'departments',
             'roles',
             'permissions',
-            'roleDefaults'
+            'roleDefaults',
+            'permissionRoles'
         ));
     }
 

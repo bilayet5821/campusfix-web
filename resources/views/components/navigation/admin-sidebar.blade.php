@@ -5,7 +5,7 @@
     $authUser = !$preview && auth()->check() ? auth()->user() : null;
 
     $canAdminDashboard = $preview || ($authUser?->hasPermission('view_admin_dashboard') ?? false);
-    $canManageIssues = $preview || ($authUser?->hasPermission('manage_issues') ?? false);
+    $canManageIssues = $preview || ($authUser?->hasPermission('view_all_issues') ?? false);
     $canManageLocations = !$preview && ($authUser?->hasPermission('manage_locations') ?? false);
     $canManageUsers = !$preview && ($authUser?->hasPermission('manage_users') ?? false);
     $canStudentPortal = !$preview && ($authUser?->hasPermission('view_student_portal') ?? false);

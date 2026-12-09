@@ -5,61 +5,73 @@ namespace App\Http\Requests\Admin;
 use App\Enums\FeaturePermission;
 use App\Enums\IssuePriority;
 use App\Enums\IssueStatus;
+use App\Models\Issue;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateIssueRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission(FeaturePermission::ManageIssues) ?? false;
+        $issue = $this->route('issue');
+
+        return $issue instanceof Issue && ($this->user()?->can('updateAdmin', $issue) ?? false);
     }
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'assigned_to' => $this->filled('assigned_to') ? $this->input('assigned_to') : null,
-            'admin_note' => $this->filled('admin_note') ? trim((string) $this->input('admin_note')) : null,
-            'resolution_note' => $this->filled('resolution_note') ? trim((string) $this->input('resolution_note')) : null,
-        ]);
+        $normalized = [];
+        if ($this->has('assigned_to')) {
+            $normalized['assigned_to'] = $this->filled('assigned_to') ? $this->input('assigned_to') : null;
+        }
+        foreach (['admin_note', 'resolution_note'] as $field) {
+            if ($this->has($field)) {
+                $normalized[$field] = $this->filled($field) ? trim((string) $this->input($field)) : null;
+            }
+        }
+        $this->merge($normalized);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function rules(): array
     {
+        $user = $this->user();
+
         return [
-            'status' => ['required', 'string', Rule::in(IssueStatus::values())],
-            'priority' => ['required', 'string', Rule::in(IssuePriority::values())],
+            'status' => [Rule::prohibitedIf(! $user?->hasPermission(FeaturePermission::ManageIssueWorkflow)), 'sometimes', 'required', 'string', Rule::in(IssueStatus::values())],
+            'priority' => [Rule::prohibitedIf(! $user?->hasPermission(FeaturePermission::ManageIssuePriority)), 'sometimes', 'required', 'string', Rule::in(IssuePriority::values())],
             'assigned_to' => [
+                Rule::prohibitedIf(! $user?->hasPermission(FeaturePermission::ManageIssueAssignment)),
+                'sometimes',
                 'nullable',
                 'integer',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($value === null || $value === '') {
-                        return;
-                    }
-
-                    $exists = User::assignable()->whereKey((int) $value)->exists();
-                    if (! $exists) {
-                        $fail('Issues can only be assigned to an active administrator, staff member, or authorized issue manager.');
+                    if ($value !== null && ! User::assignable()->whereKey((int) $value)->exists()) {
+                        $fail('Issues can only be assigned to active maintenance staff.');
                     }
                 },
             ],
-            'admin_note' => ['nullable', 'string', 'max:2000'],
-            'resolution_note' => ['nullable', 'string', 'max:2000'],
+            'admin_note' => [Rule::prohibitedIf(! $user?->hasPermission(FeaturePermission::ManageAdminNotes)), 'sometimes', 'nullable', 'string', 'max:2000'],
+            'resolution_note' => [Rule::prohibitedIf(! $user?->hasPermission(FeaturePermission::ManageIssueWorkflow)), 'sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
+    public function withValidator(Validator $validator): void
     {
-        return [
-            'assigned_to.exists' => 'Issues can only be assigned to an authorized administrator or staff member.',
-        ];
+        $validator->after(function (Validator $validator): void {
+            /** @var Issue $issue */
+            $issue = $this->route('issue');
+            if (! $this->has('status') || $validator->errors()->has('status')) {
+                return;
+            }
+
+            $current = IssueStatus::tryFrom((string) $issue->status);
+            if (! $current || ! in_array((string) $this->input('status'), $current->administratorTransitions(), true)) {
+                $validator->errors()->add('status', 'That status change is not allowed from the issue\'s current state.');
+            }
+        });
     }
 }

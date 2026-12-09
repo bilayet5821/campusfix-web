@@ -14,7 +14,7 @@ class FilterAdminIssuesRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission(FeaturePermission::ManageIssues) ?? false;
+        return $this->user()?->hasPermission(FeaturePermission::ViewAllIssues) ?? false;
     }
 
     /**

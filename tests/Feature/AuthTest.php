@@ -75,11 +75,11 @@ class AuthTest extends TestCase
             ->assertSessionHas('status');
         $this->assertGuest();
 
-        // Staff login -> admin dashboard (operations portal)
+        // Staff login -> dedicated assigned-work dashboard
         $this->post(route('login.store'), [
             'email' => 'staff@campusfix.edu',
             'password' => 'Staff@12345',
-        ])->assertRedirect(route('admin.dashboard'));
+        ])->assertRedirect(route('staff.dashboard'));
         $this->assertAuthenticatedAs($staff);
 
         $this->post(route('logout'));

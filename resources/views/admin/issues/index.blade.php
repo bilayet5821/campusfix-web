@@ -41,6 +41,7 @@
                                 $showUrl = $preview ? route('preview.admin.issues.show') : (Route::has('admin.issues.show') ? route('admin.issues.show', data_get($issue, 'id')) : '#');
                                 $editUrl = $preview ? route('preview.admin.issues.edit') : (Route::has('admin.issues.edit') ? route('admin.issues.edit', data_get($issue, 'id')) : '#');
                                 $reporterName = data_get($issue, 'reporter.name', 'Unknown reporter');
+                                $canManage = $preview || (auth()->user()?->can('updateAdmin', $issue) ?? false);
                             @endphp
                             <tr>
                                 <td><span class="issue-reference">{{ data_get($issue, 'reference_number') }}</span><div class="issue-title">{{ data_get($issue, 'title') }}</div></td>
@@ -50,7 +51,7 @@
                                 <td><x-status-badge :status="data_get($issue, 'status')" /></td>
                                 <td><x-priority-badge :priority="data_get($issue, 'priority')" /></td>
                                 <td>{{ $createdAt instanceof \DateTimeInterface ? $createdAt->format('M j, Y') : $createdAt }}</td>
-                                <td><div class="d-flex gap-2"><a class="btn btn-sm btn-outline-primary" href="{{ $showUrl }}">View</a><a class="btn btn-sm btn-primary" href="{{ $editUrl }}">Manage</a></div></td>
+                                <td><div class="d-flex gap-2"><a class="btn btn-sm btn-outline-primary" href="{{ $showUrl }}">View</a>@if($canManage)<a class="btn btn-sm btn-primary" href="{{ $editUrl }}">Manage</a>@endif</div></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -61,10 +62,11 @@
                     @php
                         $showUrl = $preview ? route('preview.admin.issues.show') : (Route::has('admin.issues.show') ? route('admin.issues.show', data_get($issue, 'id')) : '#');
                         $editUrl = $preview ? route('preview.admin.issues.edit') : (Route::has('admin.issues.edit') ? route('admin.issues.edit', data_get($issue, 'id')) : '#');
+                        $canManage = $preview || (auth()->user()?->can('updateAdmin', $issue) ?? false);
                     @endphp
                     <div class="issue-card">
                         <x-issue-card :issue="$issue" />
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3"><span class="small text-muted-cf">Reporter: {{ data_get($issue, 'reporter.name', 'Unknown') }} | Assignee: {{ data_get($issue, 'assignee.name', 'Unassigned') }}</span><span class="d-flex gap-2"><a class="btn btn-sm btn-outline-primary" href="{{ $showUrl }}">View</a><a class="btn btn-sm btn-primary" href="{{ $editUrl }}">Manage</a></span></div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3"><span class="small text-muted-cf">Reporter: {{ data_get($issue, 'reporter.name', 'Unknown') }} | Assignee: {{ data_get($issue, 'assignee.name', 'Unassigned') }}</span><span class="d-flex gap-2"><a class="btn btn-sm btn-outline-primary" href="{{ $showUrl }}">View</a>@if($canManage)<a class="btn btn-sm btn-primary" href="{{ $editUrl }}">Manage</a>@endif</span></div>
                     </div>
                 @endforeach
             </div>

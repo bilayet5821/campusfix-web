@@ -105,8 +105,10 @@ class User extends Authenticatable
     {
         return $query
             ->where('is_active', true)
+            ->where('role', UserRole::Staff->value)
             ->where(function (Builder $sub): void {
-                $sub->whereIn('role', [UserRole::Admin->value, UserRole::Staff->value])
+                $sub->whereJsonContains('permissions', FeaturePermission::ViewAssignedIssues->value)
+                    ->orWhereJsonContains('permissions', FeaturePermission::UpdateAssignedIssues->value)
                     ->orWhere('permissions', 'like', '%"'.FeaturePermission::ManageIssues->value.'"%');
             });
     }
@@ -135,7 +137,18 @@ class User extends Authenticatable
     {
         $key = $permission instanceof FeaturePermission ? $permission->value : $permission;
 
-        return in_array($key, $this->permissions ?? [], true);
+        if (! in_array($key, FeaturePermission::allowedForRole((string) $this->role), true)) {
+            return false;
+        }
+
+        $stored = $this->permissions ?? [];
+
+        if (in_array($key, $stored, true)) {
+            return true;
+        }
+
+        return in_array(FeaturePermission::ManageIssues->value, $stored, true)
+            && in_array($key, FeaturePermission::legacyGrantsForRole((string) $this->role), true);
     }
 
     /**
@@ -159,26 +172,36 @@ class User extends Authenticatable
 
     public function dashboardRouteName(): string
     {
-        if ($this->isAdmin() || $this->isStaff()) {
+        if ($this->isAdmin()) {
             return match (true) {
                 $this->hasPermission(FeaturePermission::ViewAdminDashboard) => 'admin.dashboard',
-                $this->hasPermission(FeaturePermission::ManageIssues) => 'admin.issues.index',
+                $this->hasPermission(FeaturePermission::ViewAllIssues) => 'admin.issues.index',
                 $this->hasPermission(FeaturePermission::ManageLocations) => 'admin.locations.index',
                 $this->hasPermission(FeaturePermission::ManageUsers) => 'admin.users.index',
-                $this->hasPermission(FeaturePermission::ViewStudentPortal) => 'student.dashboard',
-                $this->hasPermission(FeaturePermission::CreateIssues) => 'student.issues.create',
                 default => 'home',
             };
+        }
+
+        if ($this->isStaff()) {
+            return $this->hasAnyPermission([
+                FeaturePermission::ViewAssignedIssues,
+                FeaturePermission::UpdateAssignedIssues,
+            ]) ? 'staff.dashboard' : 'home';
         }
 
         return match (true) {
             $this->hasPermission(FeaturePermission::ViewStudentPortal) => 'student.dashboard',
             $this->hasPermission(FeaturePermission::CreateIssues) => 'student.issues.create',
-            $this->hasPermission(FeaturePermission::ViewAdminDashboard) => 'admin.dashboard',
-            $this->hasPermission(FeaturePermission::ManageIssues) => 'admin.issues.index',
-            $this->hasPermission(FeaturePermission::ManageLocations) => 'admin.locations.index',
-            $this->hasPermission(FeaturePermission::ManageUsers) => 'admin.users.index',
             default => 'home',
         };
+    }
+
+    /** @return list<string> */
+    public function effectivePermissions(): array
+    {
+        return array_values(array_filter(
+            FeaturePermission::allowedForRole((string) $this->role),
+            fn (string $permission): bool => $this->hasPermission($permission)
+        ));
     }
 }

@@ -11,13 +11,15 @@
     $createdAt = data_get($issue, 'created_at');
     $attachments = data_get($issue, 'attachments', collect());
     $history = $statusHistory ?? data_get($issue, 'status_history', collect());
+    $canManage = $preview || (auth()->user()?->can('updateAdmin', $issue) ?? false);
+    $canAdminNotes = $preview || (auth()->user()?->hasPermission(\App\Enums\FeaturePermission::ManageAdminNotes) ?? false);
 @endphp
 
 @section('breadcrumbs')
     <li class="breadcrumb-item"><a href="{{ $issuesUrl }}">Issues</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ data_get($issue, 'reference_number', 'Details') }}</li>
 @endsection
-@section('page_actions')<div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{{ $issuesUrl }}">Back to Issues</a><a class="btn btn-primary" href="{{ $editUrl }}">Manage Issue</a></div>@endsection
+@section('page_actions')<div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{{ $issuesUrl }}">Back to Issues</a>@if($canManage)<a class="btn btn-primary" href="{{ $editUrl }}">Manage Issue</a>@endif</div>@endsection
 
 @section('content')
     <div class="row g-4">
@@ -31,8 +33,8 @@
             </article>
 
             <div class="row g-3 mb-4">
-                <div class="col-md-6"><section class="app-card h-100"><div class="app-card-header"><h2>Admin note</h2></div><div class="app-card-body"><p class="small mb-0 {{ data_get($issue, 'admin_note') ? '' : 'text-muted-cf' }}">{{ data_get($issue, 'admin_note', 'No administrative note has been added.') }}</p></div></section></div>
-                <div class="col-md-6"><section class="app-card h-100"><div class="app-card-header"><h2>Resolution note</h2></div><div class="app-card-body"><p class="small mb-0 {{ data_get($issue, 'resolution_note') ? '' : 'text-muted-cf' }}">{{ data_get($issue, 'resolution_note', 'No resolution note has been added.') }}</p></div></section></div>
+                @if($canAdminNotes)<div class="col-md-6"><section class="app-card h-100"><div class="app-card-header"><h2>Private admin note</h2></div><div class="app-card-body"><p class="small mb-0 {{ data_get($issue, 'admin_note') ? '' : 'text-muted-cf' }}">{{ data_get($issue, 'admin_note', 'No administrative note has been added.') }}</p></div></section></div>@endif
+                <div class="{{ $canAdminNotes ? 'col-md-6' : 'col-12' }}"><section class="app-card h-100"><div class="app-card-header"><h2>Public resolution note</h2></div><div class="app-card-body"><p class="small mb-0 {{ data_get($issue, 'resolution_note') ? '' : 'text-muted-cf' }}">{{ data_get($issue, 'resolution_note', 'No resolution note has been added.') }}</p></div></section></div>
             </div>
 
             <section class="app-card"><div class="app-card-header"><h2>Status history</h2></div><div class="app-card-body"><x-status-timeline :history="$history" /></div></section>

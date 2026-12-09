@@ -1,7 +1,7 @@
 @php
     $isEdit = isset($managedUser);
     $selectedRole = old('role', $isEdit ? $managedUser->role : 'student');
-    $selectedPermissions = old('permissions', $isEdit ? ($managedUser->permissions ?? []) : ($roleDefaults[$selectedRole] ?? []));
+    $selectedPermissions = old('permissions', $isEdit ? $managedUser->effectivePermissions() : ($roleDefaults[$selectedRole] ?? []));
     $isActiveChecked = old('is_active', $isEdit ? ($managedUser->is_active ? '1' : '0') : '1');
     $groupedPermissions = collect($permissions)->groupBy(fn ($perm) => $perm->group());
 @endphp
@@ -99,7 +99,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="h5 mb-1">Feature access permissions</h2>
-            <p class="text-muted-cf small mb-0">Grant or revoke specific CampusFix features for this user, regardless of account type.</p>
+            <p class="text-muted-cf small mb-0">The account type sets a secure permission ceiling. Permissions can be restricted further, but cannot elevate the role.</p>
         </div>
         <button class="btn btn-sm btn-outline-primary" type="button" data-apply-role-defaults>Apply Role Defaults</button>
     </div>
@@ -113,7 +113,7 @@
             <h3 class="h6 text-muted-cf text-uppercase small fw-bold mb-2">{{ $groupName }}</h3>
             <div class="row g-3">
                 @foreach ($groupItems as $permission)
-                    <div class="col-md-6">
+                    <div class="col-md-6" data-permission-option data-allowed-roles='@json($permissionRoles[$permission->value] ?? [])'>
                         <label class="d-flex align-items-start gap-2 p-3 border rounded-3 h-100 bg-light-subtle" for="perm-{{ $permission->value }}" style="cursor: pointer;">
                             <input
                                 class="form-check-input mt-1 flex-shrink-0"
