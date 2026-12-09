@@ -135,7 +135,7 @@ class AdminIssueTest extends TestCase
     public function test_admin_can_manage_issue_and_record_status_history_transactionally(): void
     {
         $admin = User::factory()->admin()->create(['name' => 'Lead Admin']);
-        $assignee = User::factory()->admin()->create(['name' => 'Facilities Lead']);
+        $assignee = User::factory()->staff()->create(['name' => 'Facilities Lead']);
         $student = User::factory()->student()->create(['name' => 'Student Reporter']);
         $issue = Issue::factory()->create([
             'reporter_id' => $student->id,
@@ -143,24 +143,31 @@ class AdminIssueTest extends TestCase
             'priority' => IssuePriority::Medium->value,
         ]);
 
-        // Edit page lists admins only (never students) in assignees
+        // Edit page lists active maintenance staff only (never students or administrators).
         $this->actingAs($admin)
             ->get(route('admin.issues.edit', $issue))
             ->assertOk()
             ->assertSee('Facilities Lead')
-            ->assertViewHas('assignees', fn ($assignees) => $assignees->every(fn ($u) => $u->isAdmin()));
+            ->assertViewHas('assignees', fn ($assignees) => $assignees->every(fn ($u) => $u->isStaff()));
 
-        // Update workflow -> resolved
+        // Administrator reviews, prioritizes, and assigns the report.
         $this->actingAs($admin)
             ->patch(route('admin.issues.update', $issue), [
-                'status' => IssueStatus::Resolved->value,
+                'status' => IssueStatus::UnderReview->value,
                 'priority' => IssuePriority::High->value,
                 'assigned_to' => $assignee->id,
                 'admin_note' => 'Verified with electrical team.',
-                'resolution_note' => 'Replaced faulty breaker and tested circuit.',
             ])
             ->assertRedirect(route('admin.issues.show', $issue))
             ->assertSessionHas('success');
+
+        // Administrator may perform a justified correction/resolution.
+        $this->actingAs($admin)
+            ->patch(route('admin.issues.update', $issue), [
+                'status' => IssueStatus::Resolved->value,
+                'resolution_note' => 'Replaced faulty breaker and tested circuit.',
+            ])
+            ->assertRedirect(route('admin.issues.show', $issue));
 
         $issue->refresh();
         $this->assertSame(IssueStatus::Resolved->value, $issue->status);
@@ -170,7 +177,7 @@ class AdminIssueTest extends TestCase
         $this->assertDatabaseHas('issue_status_histories', [
             'issue_id' => $issue->id,
             'actor_id' => $admin->id,
-            'old_status' => IssueStatus::Submitted->value,
+            'old_status' => IssueStatus::UnderReview->value,
             'status' => IssueStatus::Resolved->value,
         ]);
 
@@ -204,7 +211,8 @@ class AdminIssueTest extends TestCase
 
         $issue->refresh();
         $this->assertSame('Internal follow-up scheduled for next week.', $issue->admin_note);
-        $this->assertSame($historyCount, $issue->statusHistories()->count());
+        $this->assertSame($historyCount + 1, $issue->statusHistories()->count());
+        $this->assertSame(2, $issue->statusHistories()->where('title', 'Private admin note updated')->count());
 
         // Reopening clears resolved_at and allows unassigning
         $this->actingAs($admin)

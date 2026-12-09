@@ -42,4 +42,28 @@ enum IssueStatus: string
             self::Rejected => 'Report rejected',
         };
     }
+
+    /** @return list<string> */
+    public function administratorTransitions(): array
+    {
+        return match ($this) {
+            self::Submitted => [self::Submitted->value, self::UnderReview->value, self::Rejected->value],
+            self::UnderReview => [self::UnderReview->value, self::InProgress->value, self::Resolved->value, self::Rejected->value],
+            self::InProgress => [self::InProgress->value, self::UnderReview->value, self::Resolved->value, self::Rejected->value],
+            self::Resolved => [self::Resolved->value, self::InProgress->value, self::Closed->value],
+            self::Closed => [self::Closed->value, self::InProgress->value],
+            self::Rejected => [self::Rejected->value, self::UnderReview->value],
+        };
+    }
+
+    /** @return list<string> */
+    public function staffTransitions(): array
+    {
+        return match ($this) {
+            self::UnderReview => [self::UnderReview->value, self::InProgress->value],
+            self::InProgress => [self::InProgress->value, self::Resolved->value],
+            self::Resolved => [self::Resolved->value],
+            default => [],
+        };
+    }
 }

@@ -9,6 +9,8 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\IssueController as StudentIssueController;
+use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
+use App\Http\Controllers\Staff\IssueController as StaffIssueController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -51,9 +53,17 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:'.FeaturePermission::ViewAdminDashboard->value)
                 ->name('dashboard');
 
-            Route::middleware('permission:'.FeaturePermission::ManageIssues->value)->group(function () {
+            Route::middleware('permission:'.FeaturePermission::ViewAllIssues->value)->group(function () {
                 Route::get('/issues', [AdminIssueController::class, 'index'])->name('issues.index');
                 Route::get('/issues/{issue}', [AdminIssueController::class, 'show'])->name('issues.show');
+            });
+
+            Route::middleware('permission:'.implode(',', [
+                FeaturePermission::ManageIssueWorkflow->value,
+                FeaturePermission::ManageIssuePriority->value,
+                FeaturePermission::ManageIssueAssignment->value,
+                FeaturePermission::ManageAdminNotes->value,
+            ]))->group(function () {
                 Route::get('/issues/{issue}/edit', [AdminIssueController::class, 'edit'])->name('issues.edit');
                 Route::patch('/issues/{issue}', [AdminIssueController::class, 'update'])->name('issues.update');
             });
@@ -70,6 +80,24 @@ Route::middleware('auth')->group(function () {
                 Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
                 Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
                 Route::patch('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+            });
+        });
+
+    Route::prefix('staff')
+        ->name('staff.')
+        ->group(function () {
+            Route::get('/dashboard', StaffDashboardController::class)
+                ->middleware('permission:'.FeaturePermission::ViewAssignedIssues->value.','.FeaturePermission::UpdateAssignedIssues->value)
+                ->name('dashboard');
+
+            Route::middleware('permission:'.FeaturePermission::ViewAssignedIssues->value)->group(function () {
+                Route::get('/issues', [StaffIssueController::class, 'index'])->name('issues.index');
+                Route::get('/issues/{issue}', [StaffIssueController::class, 'show'])->name('issues.show');
+            });
+
+            Route::middleware('permission:'.FeaturePermission::UpdateAssignedIssues->value)->group(function () {
+                Route::get('/issues/{issue}/edit', [StaffIssueController::class, 'edit'])->name('issues.edit');
+                Route::patch('/issues/{issue}', [StaffIssueController::class, 'update'])->name('issues.update');
             });
         });
 });

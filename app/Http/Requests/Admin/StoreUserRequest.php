@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 class StoreUserRequest extends FormRequest
 {
@@ -54,6 +55,40 @@ class StoreUserRequest extends FormRequest
             'permissions.*' => ['string', Rule::in(FeaturePermission::values())],
             'is_active' => ['boolean'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $role = (string) $this->input('role');
+            $permissions = $this->input('permissions', []);
+            if (! is_array($permissions)) {
+                return;
+            }
+
+            $invalid = array_diff($permissions, FeaturePermission::allowedForRole($role));
+            if ($invalid !== []) {
+                $validator->errors()->add('permissions', 'The selected role cannot be granted one or more of these permissions.');
+            }
+
+            if ($role === UserRole::Staff->value
+                && in_array(FeaturePermission::UpdateAssignedIssues->value, $permissions, true)
+                && ! in_array(FeaturePermission::ViewAssignedIssues->value, $permissions, true)) {
+                $validator->errors()->add('permissions', 'Updating assigned work requires permission to view assigned work.');
+            }
+
+            $adminManagement = [
+                FeaturePermission::ManageIssueWorkflow->value,
+                FeaturePermission::ManageIssuePriority->value,
+                FeaturePermission::ManageIssueAssignment->value,
+                FeaturePermission::ManageAdminNotes->value,
+            ];
+            if ($role === UserRole::Admin->value
+                && array_intersect($adminManagement, $permissions) !== []
+                && ! in_array(FeaturePermission::ViewAllIssues->value, $permissions, true)) {
+                $validator->errors()->add('permissions', 'Issue-management permissions require permission to view all issues.');
+            }
+        });
     }
 
     /**

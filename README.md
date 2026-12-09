@@ -19,6 +19,7 @@ The system gives students and teachers a focused reporter portal, while maintena
 - [Installation on Windows with XAMPP and MySQL](#installation-on-windows-with-xampp-and-mysql)
 - [Optional SQLite setup](#optional-sqlite-setup)
 - [Local development](#local-development)
+- [Local troubleshooting](#local-troubleshooting)
 - [Local-only demo data](#local-only-demo-data)
 - [Security](#security)
 - [Screenshots](#screenshots)
@@ -51,13 +52,21 @@ CampusFix addresses that problem by providing one structured workflow with these
 4. The reporter searches or filters their own reports and opens a detail page to view status, assignment, attachments, and public history updates.
 5. Resolution notes remain visible to the reporter after operational work is completed.
 
-### Operations workflow
+### Maintenance Staff workflow
 
-1. Maintenance Staff or an Administrator opens the operations dashboard or issue list, subject to assigned permissions.
-2. Issues can be searched and filtered by reference/title, status, priority, category, and date.
-3. An authorized issue manager assigns an active administrator, maintenance staff member, or other user granted issue-management access; changes priority or status; and records internal or resolution notes.
-4. Material workflow changes create an ordered status-history record inside the same database transaction.
-5. Administrators with the relevant permissions can add buildings and rooms, provision accounts, deactivate users, and grant or revoke individual features.
+1. Maintenance Staff sign in to a dedicated assigned-work dashboard, not the Administrator portal.
+2. Staff can search and filter only issues whose `assigned_to` value matches their account.
+3. For an assigned issue, staff can move `under_review` to `in_progress`, then `in_progress` to `resolved`, and add a reporter-visible progress or resolution note.
+4. Priority is displayed read-only. Staff cannot assign work, edit original report data, read private administrator notes, close/reject issues, or retain access after reassignment.
+5. Staff updates lock the issue row and save the workflow change and public history record in one database transaction.
+
+### Administrator workflow
+
+1. An authorized Administrator reviews all reports and campus-wide statistics.
+2. The Administrator moves a submitted report under review, sets priority, and assigns active Maintenance Staff.
+3. Administrators can perform documented status corrections, review resolved work, close or reopen issues, reject reports, write private notes, and publish resolution information according to their effective permissions.
+4. Administrators manage buildings, rooms, accounts, roles, activation, and role-appropriate feature restrictions.
+5. Workflow, priority, assignment, public resolution, and private-note audit events are written transactionally.
 
 ### Issue lifecycle
 
@@ -66,16 +75,27 @@ CampusFix addresses that problem by providing one structured workflow with these
 | Status | `submitted`, `under_review`, `in_progress`, `resolved`, `closed`, `rejected` |
 | Priority | `low`, `medium`, `high`, `urgent` |
 
+Normal transitions are:
+
+```text
+Reporter:       new report -> submitted
+Administrator:  submitted -> under_review or rejected
+Assigned staff: under_review -> in_progress -> resolved
+Administrator:  resolved -> closed; resolved/closed -> in_progress when reopened
+```
+
+Administrators also have a limited correction/review transition set. Invalid transitions are rejected with a validation error; unchanged status is permitted when recording an appropriate update.
+
 ## Roles and feature permissions
 
-Roles provide sensible defaults, but authorization is ultimately based on the feature permissions stored for each user. An administrator with account-management access can grant or revoke individual features, including assigning a non-default combination when required.
+Roles are hard security ceilings. Stored feature permissions may restrict a role further, but they cannot elevate it. Policies add record-level ownership or assignment checks. The legacy `manage_issues` database value is interpreted only within the existing account's role boundary so older accounts remain usable; it is no longer offered in the access editor.
 
 | Role | Default access |
 |---|---|
 | Student | Reporter dashboard, own reports, and new issue submission |
 | Teacher | Reporter dashboard, own reports, and new issue submission |
-| Maintenance Staff | Operations dashboard and issue management |
-| Administrator | Operations dashboard, issue management, location management, and account/permission management |
+| Maintenance Staff | Dedicated dashboard, assigned issues only, restricted work-status updates |
+| Administrator | Administrator dashboard, all authorized issues, workflow/priority/assignment controls, locations, and users |
 
 Implemented feature permissions:
 
@@ -84,9 +104,23 @@ Implemented feature permissions:
 | `view_student_portal` | Open the reporter dashboard and track personal reports |
 | `create_issues` | Submit new reports with supporting images |
 | `view_admin_dashboard` | View campus-wide statistics, distributions, and recent activity |
-| `manage_issues` | View all reports, assign staff, and update status, priority, and notes |
+| `view_all_issues` | View every report and authorized administrative detail |
+| `manage_issue_workflow` | Perform Administrator status transitions and publish resolution notes |
+| `manage_issue_priority` | Set or change issue priority after submission |
+| `manage_issue_assignment` | Assign, reassign, or remove active Maintenance Staff |
+| `manage_admin_notes` | Read and edit private Administrator notes |
+| `view_assigned_issues` | View only work assigned to the Maintenance Staff account |
+| `update_assigned_issues` | Record progress and use the restricted assigned-work workflow |
 | `manage_locations` | Add buildings and rooms used by the reporting form |
 | `manage_users` | Create/edit accounts, activate/deactivate users, and manage permissions |
+
+| Role | Maximum effective permissions |
+|---|---|
+| Student / Teacher | `view_student_portal`, `create_issues` |
+| Maintenance Staff | `view_assigned_issues`, `update_assigned_issues` |
+| Administrator | `view_admin_dashboard`, all granular Administrator issue permissions, `manage_locations`, `manage_users` |
+
+The access editor shows only permissions relevant to the selected role. Server validation rejects invalid combinations and permission dependencies. It also prevents self-lockout and removal of the final active Administrator with user-management access.
 
 Public self-registration is intentionally disabled. Accounts are created through the protected account-management module.
 
@@ -121,7 +155,7 @@ Browser
 Important architectural boundaries:
 
 - named web routes are grouped by authentication and feature permission;
-- policies enforce reporter ownership for issues and attachments;
+- policies enforce reporter ownership, current staff assignment, and Administrator issue access for both issues and attachments;
 - controllers eager-load relationships and paginate list screens;
 - Form Requests normalize and validate incoming data;
 - issue updates and status-history creation are transactional;
@@ -137,8 +171,10 @@ Important architectural boundaries:
 | Reporter dashboard | Personal report statistics, recent reports, activity, tips, and empty states |
 | Issue reporting | Guided validated form, building/room selection, category and priority, description, accuracy confirmation, and image previews |
 | My reports | Ownership-scoped search, status/category filters, pagination, responsive cards/table, and issue details |
-| Operations dashboard | Campus-wide status totals plus status, priority, and category distributions and recent activity |
-| Issue management | Search and filters, assignment, priority/status updates, internal admin notes, public resolution notes, and full history |
+| Staff dashboard | Assigned, pending, in-progress, and resolved work totals plus assignment-scoped activity |
+| Administrator dashboard | Campus-wide status totals plus status, priority, and category distributions and recent activity |
+| Assigned work | Staff-only search, details, protected attachments, read-only priority, progress updates, and restricted transitions |
+| Administrator issue management | Search/filters, staff assignment, priority/workflow controls, private notes, public resolution notes, and audit history |
 | Location management | Protected creation of buildings and rooms used by reporter forms |
 | Account management | Protected user listing, search/filtering, account creation/editing, roles, activation, and feature-level access |
 | Frontend previews | GET-only sample screens under `/preview/*`, available exclusively in the local environment |
@@ -156,7 +192,7 @@ Important architectural boundaries:
 | `locations` | Represents a room or area and belongs to a building; one location has many issues |
 | `issues` | Belongs to a reporter, category, and location; optionally belongs to an assignee; has attachments and status histories |
 | `issue_attachments` | Belongs to an issue and uploader; stores private disk metadata rather than a public file path |
-| `issue_status_histories` | Belongs to an issue and optional actor; records old/new status, title, note, and timestamp |
+| `issue_status_histories` | Belongs to an issue and optional actor; records old/new status, title, note, explicit public visibility, and timestamp |
 
 Laravel also supplies the `sessions`, cache, jobs, failed jobs, and password-reset-token tables. Issues use soft deletion at the model and schema level. Foreign-key behavior protects referenced categories, buildings, and locations while cleaning up issue-owned history and attachment records when appropriate.
 
@@ -245,6 +281,16 @@ php artisan migrate --seed
 
 `migrate --seed` applies pending migrations without deleting existing tables. Do not use `migrate:fresh` as a routine setup command because it drops all tables.
 
+For an existing CampusFix database, take a verified backup and review pending SQL before applying the V2.0 migration manually:
+
+```powershell
+php artisan migrate:status
+php artisan migrate --pretend
+php artisan migrate
+```
+
+The V2.0 schema change is additive: `2026_12_09_000001_add_public_visibility_to_issue_status_histories.php` adds an indexed `is_public` boolean with a safe default of `false`. Existing history notes are conservatively redacted from reporters and staff unless they can be safely derived from the issue's public resolution note. Do not run `migrate:fresh`, `migrate:reset`, `db:wipe`, destructive seeders, or key regeneration against an existing review database. No migration was automatically run against `campusfix_review_db` during this development task.
+
 To initialize only the reference data and omit demo accounts/issues, run migrations and the three base seeders explicitly:
 
 ```powershell
@@ -326,6 +372,14 @@ npm run build
 
 No public storage link is required for issue images; files are intentionally served from private storage through the authorized attachment route.
 
+## Local troubleshooting
+
+- **`SQLSTATE[HY000] [2002] Connection refused`:** confirm MySQL is running in XAMPP and that `.env` host, port, database, and local credentials match the service. This is normally an unavailable database service, not a Laravel defect.
+- **Slow request or PHP execution timeout:** verify MySQL connectivity first, inspect `storage/logs`, and confirm the request is not waiting on a stopped service. Do not increase execution limits before identifying the blocked or slow operation.
+- **Laravel 419 Page Expired:** open a fresh login page, verify cookies are enabled, keep `@csrf` on every state-changing form, and confirm the session driver/storage is writable. Clear stale browser cookies when switching application URLs. Do not regenerate `APP_KEY` on an existing installation.
+- **Text appears as symbols:** CampusFix uses a local system-font stack (`Inter`, `Segoe UI`, Roboto, Helvetica, Arial, sans-serif) and does not depend on an external web font. Check browser font overrides/extensions, Windows font settings, cached assets, and the browser console/network panel; then run `npm run build` and hard-refresh. Treat this as application CSS only if the problem reproduces in a clean browser profile.
+- **Cached configuration or views:** run `php artisan optimize:clear`, then rebuild frontend assets. This is non-destructive and does not alter application data.
+
 ## Local-only demo data
 
 Demo seeding is intentionally restricted to the `local` and `testing` environments. In production, `DatabaseSeeder` loads only reference departments, categories, buildings, and locations. Direct execution of either demo seeder is also guarded and cannot create or reset demo accounts in production.
@@ -360,15 +414,20 @@ Implemented safeguards include:
 - secure logout with session invalidation and CSRF-token regeneration;
 - CSRF protection on state-changing forms;
 - active-account enforcement on login and protected requests;
-- feature-permission middleware and issue/attachment ownership policies;
+- role-ceiling feature permissions that reject privileges outside the account type;
+- ownership/assignment policies for issue details, dashboards, filters, aggregates, and attachments;
 - server-side Form Request authorization and validation;
 - password hashing through Laravel's hashed cast;
-- validated assignment to active, authorized staff or administrators;
+- assignment restricted to active Maintenance Staff;
 - private attachment storage and authorized streaming with `nosniff` and private cache headers;
 - image count, size, extension, MIME type, and decoded-image validation;
 - Eloquent parameter binding and escaped Blade output;
-- database transactions for issue updates and history creation;
-- internal-only `admin_note` handling, with reporter-visible `resolution_note` kept separate;
+- row locking and database transactions for workflow updates and history creation;
+- explicit status-transition allowlists for Administrators and assigned Maintenance Staff;
+- strict staff field allowlists that reject forged priority, assignment, reporter, category, location, title, description, resolution-note, and admin-note fields before any write;
+- private `admin_note` handling, public `resolution_note` handling, and explicit history visibility;
+- immediate loss of staff detail/update/attachment access after reassignment;
+- self-lockout and final-usable-Administrator protection;
 - hidden sensitive model attributes and guarded demo seeders; and
 - automated regression coverage for ownership, unauthorized access, upload spoofing, XSS, filtering, pagination, and internal-note leakage.
 
@@ -390,7 +449,8 @@ Replace these placeholders with final screenshots before presentation if desired
 | Reporter dashboard | _Screenshot placeholder — statistics, reports, and activity_ |
 | New issue report | _Screenshot placeholder — guided form and attachment preview_ |
 | Issue details | _Screenshot placeholder — metadata, attachments, and status timeline_ |
-| Operations dashboard | _Screenshot placeholder — totals and distributions_ |
+| Staff dashboard | _Screenshot placeholder — assigned-work totals and activity_ |
+| Administrator dashboard | _Screenshot placeholder — campus-wide totals and distributions_ |
 | Issue management | _Screenshot placeholder — filters and update workflow_ |
 | Account permissions | _Screenshot placeholder — user role and feature access editor_ |
 
@@ -414,10 +474,12 @@ php artisan route:list --except-vendor
 Verified final result:
 
 ```text
-37 tests passed (360 assertions)
+43 tests passed (397 assertions)
 ```
 
-The feature suite covers authentication and redirects, inactive accounts, login throttling, public-registration blocking, feature permissions, account management, reporter ownership, private attachments, issue submission, upload restrictions and spoof detection, search/filter/pagination, location validation, admin workflows, transactional status history, internal-note protection, seeder safety, XSS escaping, and local-only frontend previews.
+The feature suite covers authentication and role-specific redirects, inactive accounts, throttling, public-registration blocking, role ceilings, invalid role-permission combinations, account protections, Student/Teacher ownership, staff assignment scoping, attachment authorization, reassignment revocation, forged staff fields, valid/invalid transitions, atomic updates, private-note redaction, upload security, filtering/pagination, location validation, Administrator workflows, seeder safety, XSS escaping, and local-only previews.
+
+The result above was produced with Laravel's in-memory SQLite test configuration. Browser-driven end-to-end, cross-browser, assistive-technology, and live MySQL workflow testing remain manual verification tasks.
 
 Tests use Laravel's isolated test environment and `RefreshDatabase`; they must not be pointed at a real production database.
 
@@ -428,7 +490,7 @@ Tests use Laravel's isolated test environment and `RefreshDatabase`; they must n
 | **Md. Bilayet Hossain** | Frontend & Integration |
 | **Mobin Mohtadi Tasin** | Backend |
 
-Development was organized across frontend, backend, and integration work, with Git history and a pull-request merge into `main` preserving the collaboration trail. Future changes should continue through focused branches and reviewed pull requests rather than direct unreviewed changes to `main`.
+Development is organized across frontend, backend, and integration work. Future changes should continue through focused branches and reviewed pull requests rather than direct unreviewed changes to `main`.
 
 ## Limitations and future improvements
 
@@ -452,6 +514,6 @@ Current limitations and suitable next steps include:
 | Course | CSE 416 — Web Engineering Lab |
 | Project type | Final academic web engineering project |
 | Application style | Full-stack, server-rendered Laravel application |
-| Status | Completed and merged into `main` |
+| Status | CampusFix V2.0 implemented on a feature branch; not represented as publicly deployed or production-certified |
 
 This repository demonstrates full-stack web engineering practices for an academic submission. It does not claim a production deployment, institutional adoption, or official university endorsement.

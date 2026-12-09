@@ -75,7 +75,60 @@ class UpdateUserRequest extends FormRequest
             $managedUser = $this->route('user');
             $actor = $this->user();
 
-            if (! $actor || $managedUser->id !== $actor->id) {
+            if (! $actor) {
+                return;
+            }
+
+            $role = (string) $this->input('role');
+            $permissions = $this->input('permissions', []);
+            if (is_array($permissions)) {
+                $invalid = array_diff($permissions, FeaturePermission::allowedForRole($role));
+                if ($invalid !== []) {
+                    $validator->errors()->add('permissions', 'The selected role cannot be granted one or more of these permissions.');
+                }
+
+                if ($role === UserRole::Staff->value
+                    && in_array(FeaturePermission::UpdateAssignedIssues->value, $permissions, true)
+                    && ! in_array(FeaturePermission::ViewAssignedIssues->value, $permissions, true)) {
+                    $validator->errors()->add('permissions', 'Updating assigned work requires permission to view assigned work.');
+                }
+
+                $adminManagement = [
+                    FeaturePermission::ManageIssueWorkflow->value,
+                    FeaturePermission::ManageIssuePriority->value,
+                    FeaturePermission::ManageIssueAssignment->value,
+                    FeaturePermission::ManageAdminNotes->value,
+                ];
+                if ($role === UserRole::Admin->value
+                    && array_intersect($adminManagement, $permissions) !== []
+                    && ! in_array(FeaturePermission::ViewAllIssues->value, $permissions, true)) {
+                    $validator->errors()->add('permissions', 'Issue-management permissions require permission to view all issues.');
+                }
+            }
+
+            $willBeUsableAdmin = $role === UserRole::Admin->value
+                && $this->boolean('is_active')
+                && is_array($permissions)
+                && in_array(FeaturePermission::ManageUsers->value, $permissions, true);
+
+            $isCurrentlyUsableAdmin = $managedUser->isAdmin()
+                && $managedUser->is_active
+                && $managedUser->hasPermission(FeaturePermission::ManageUsers);
+
+            if ($isCurrentlyUsableAdmin && ! $willBeUsableAdmin) {
+                $anotherUsableAdminExists = User::query()
+                    ->whereKeyNot($managedUser->id)
+                    ->where('role', UserRole::Admin->value)
+                    ->where('is_active', true)
+                    ->get()
+                    ->contains(fn (User $user): bool => $user->hasPermission(FeaturePermission::ManageUsers));
+
+                if (! $anotherUsableAdminExists) {
+                    $validator->errors()->add('is_active', 'The last active administrator with user-management access cannot be disabled or demoted.');
+                }
+            }
+
+            if ($managedUser->id !== $actor->id) {
                 return;
             }
 
@@ -83,7 +136,10 @@ class UpdateUserRequest extends FormRequest
                 $validator->errors()->add('is_active', 'You cannot deactivate your own administrator account.');
             }
 
-            $permissions = $this->input('permissions', []);
+            if ($role !== UserRole::Admin->value) {
+                $validator->errors()->add('role', 'You cannot change your own administrator role.');
+            }
+
             if (! is_array($permissions) || ! in_array(FeaturePermission::ManageUsers->value, $permissions, true)) {
                 $validator->errors()->add('permissions', 'You cannot revoke your own User & Access Management permission.');
             }

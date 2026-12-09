@@ -6,10 +6,6 @@
 
     $canStudentPortal = $preview || ($authUser?->hasPermission('view_student_portal') ?? false);
     $canCreateIssues = $preview || ($authUser?->hasPermission('create_issues') ?? false);
-    $canAdminDashboard = !$preview && ($authUser?->hasPermission('view_admin_dashboard') ?? false);
-    $canManageIssues = !$preview && ($authUser?->hasPermission('manage_issues') ?? false);
-    $canManageLocations = !$preview && ($authUser?->hasPermission('manage_locations') ?? false);
-    $canManageUsers = !$preview && ($authUser?->hasPermission('manage_users') ?? false);
 
     $dashboardUrl = $preview ? route('preview.student.dashboard') : (Route::has('student.dashboard') ? route('student.dashboard') : '#');
     $createUrl = $preview ? route('preview.student.issues.create') : (Route::has('student.issues.create') ? route('student.issues.create') : '#');
@@ -45,33 +41,6 @@
             </a>
         @endif
 
-        @if ($canAdminDashboard || $canManageIssues || $canManageLocations || $canManageUsers)
-            <p class="student-sidebar-label mt-3 mb-1">Granted admin features</p>
-            @if ($canAdminDashboard && Route::has('admin.dashboard'))
-                <a data-sidebar-link class="student-nav-link" href="{{ route('admin.dashboard') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg>
-                    Admin Dashboard
-                </a>
-            @endif
-            @if ($canManageIssues && Route::has('admin.issues.index'))
-                <a data-sidebar-link class="student-nav-link" href="{{ route('admin.issues.index') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg>
-                    Issue Management
-                </a>
-            @endif
-            @if ($canManageLocations && Route::has('admin.locations.index'))
-                <a data-sidebar-link class="student-nav-link" href="{{ route('admin.locations.index') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
-                    Buildings &amp; Rooms
-                </a>
-            @endif
-            @if ($canManageUsers && Route::has('admin.users.index'))
-                <a data-sidebar-link class="student-nav-link" href="{{ route('admin.users.index') }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                    Users &amp; Access
-                </a>
-            @endif
-        @endif
     </nav>
 
     <div class="sidebar-profile">
