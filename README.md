@@ -372,6 +372,12 @@ npm run build
 
 No public storage link is required for issue images; files are intentionally served from private storage through the authorized attachment route.
 
+## Production deployment on alwaysdata FREE
+
+Use the dedicated [alwaysdata FREE deployment runbook](docs/alwaysdata-free-deployment.md). It includes the PHP 8.5 and extension audit, exact public document root, production environment template, local Vite artifact workflow, safe migration procedure, secure first-administrator command, HTTPS/proxy configuration, resource limits, and first/subsequent SSH deployment commands.
+
+Production must use `.env.alwaysdata.example` only as a template. Keep the real `.env` at mode `600`, never commit it, never regenerate an established `APP_KEY`, and never expose a database or administrator password in a command argument.
+
 ## Local troubleshooting
 
 - **`SQLSTATE[HY000] [2002] Connection refused`:** confirm MySQL is running in XAMPP and that `.env` host, port, database, and local credentials match the service. This is normally an unavailable database service, not a Laravel defect.
@@ -474,7 +480,7 @@ php artisan route:list --except-vendor
 Verified final result:
 
 ```text
-43 tests passed (397 assertions)
+46 tests passed (417 assertions)
 ```
 
 The feature suite covers authentication and role-specific redirects, inactive accounts, throttling, public-registration blocking, role ceilings, invalid role-permission combinations, account protections, Student/Teacher ownership, staff assignment scoping, attachment authorization, reassignment revocation, forged staff fields, valid/invalid transitions, atomic updates, private-note redaction, upload security, filtering/pagination, location validation, Administrator workflows, seeder safety, XSS escaping, and local-only previews.

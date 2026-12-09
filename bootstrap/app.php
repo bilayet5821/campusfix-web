@@ -14,6 +14,29 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustHosts(
+            at: function (): array {
+                $hosts = config('app.trusted_hosts');
+
+                if ($hosts === []) {
+                    $hosts = [parse_url((string) config('app.url'), PHP_URL_HOST)];
+                }
+
+                return array_map(
+                    fn (string $host): string => '^'.preg_quote($host, '/').'$',
+                    array_filter($hosts)
+                );
+            },
+            subdomains: false
+        );
+
+        // alwaysdata terminates TLS at a trusted reverse proxy, removes any
+        // client-supplied forwarding headers, and supplies these two headers.
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO
+        );
+
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'permission' => EnsureUserHasPermission::class,

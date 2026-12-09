@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private issue files are served only by AttachmentController
+            // after its policy check; never expose a filesystem route.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
