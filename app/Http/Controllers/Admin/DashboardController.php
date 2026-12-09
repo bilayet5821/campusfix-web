@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\FeaturePermission;
 use App\Enums\IssuePriority;
 use App\Enums\IssueStatus;
+use App\Enums\RegistrationStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Issue;
 use App\Models\IssueStatusHistory;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -119,6 +123,19 @@ class DashboardController extends Controller
                 ];
             });
 
+        $pendingRegistrationCount = 0;
+        $pendingRegistrations = collect();
+
+        if ($admin->hasPermission(FeaturePermission::ManageUsers)) {
+            $pendingQuery = User::query()
+                ->with('department')
+                ->where('registration_status', RegistrationStatus::Pending->value)
+                ->whereIn('role', [UserRole::Teacher->value, UserRole::Staff->value]);
+
+            $pendingRegistrationCount = (clone $pendingQuery)->count();
+            $pendingRegistrations = $pendingQuery->oldest()->limit(5)->get();
+        }
+
         return view('admin.dashboard', compact(
             'admin',
             'stats',
@@ -126,7 +143,9 @@ class DashboardController extends Controller
             'statusDistribution',
             'priorityDistribution',
             'categoryDistribution',
-            'recentActivity'
+            'recentActivity',
+            'pendingRegistrationCount',
+            'pendingRegistrations'
         ));
     }
 }

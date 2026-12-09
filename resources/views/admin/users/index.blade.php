@@ -31,6 +31,8 @@
                     <option value="">All statuses</option>
                     <option value="active" @selected(data_get($filters, 'status') === 'active')>Active</option>
                     <option value="inactive" @selected(data_get($filters, 'status') === 'inactive')>Inactive</option>
+                    <option value="pending" @selected(data_get($filters, 'status') === 'pending')>Pending approval</option>
+                    <option value="rejected" @selected(data_get($filters, 'status') === 'rejected')>Rejected</option>
                 </select>
             </div>
             <div class="col-lg-3 d-flex gap-2">
@@ -97,7 +99,13 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($account->is_active)
+                                    @if ($account->isRegistrationPending())
+                                        <span class="badge text-bg-warning text-dark">Pending approval</span>
+                                    @elseif ($account->isRegistrationRejected())
+                                        <span class="badge text-bg-danger">Rejected</span>
+                                    @elseif (! $account->hasVerifiedEmail())
+                                        <span class="badge text-bg-warning text-dark">Email unverified</span>
+                                    @elseif ($account->is_active)
                                         <span class="badge text-bg-success bg-opacity-10 text-success border border-success-subtle">Active</span>
                                     @else
                                         <span class="badge text-bg-danger bg-opacity-10 text-danger border border-danger-subtle">Inactive</span>

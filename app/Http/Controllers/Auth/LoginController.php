@@ -24,7 +24,7 @@ class LoginController extends Controller
 
         $user = $request->user();
 
-        return redirect()->route($user->dashboardRouteName());
+        return redirect()->route($user->authenticatedRouteName());
     }
 
     public function destroy(Request $request): RedirectResponse

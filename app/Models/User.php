@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use App\Enums\FeaturePermission;
+use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,10 +15,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmailContract
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, MustVerifyEmail, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -26,10 +29,16 @@ class User extends Authenticatable
         'name',
         'student_id',
         'email',
+        'email_verified_at',
         'password',
         'role',
         'permissions',
         'is_active',
+        'registration_status',
+        'approved_at',
+        'approved_by',
+        'rejected_at',
+        'rejected_by',
         'department_id',
         'phone',
     ];
@@ -56,6 +65,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'permissions' => 'array',
             'is_active' => 'boolean',
+            'registration_status' => RegistrationStatus::class,
+            'approved_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -72,6 +84,10 @@ class User extends Authenticatable
 
             if ($user->is_active === null) {
                 $user->is_active = true;
+            }
+
+            if ($user->registration_status === null) {
+                $user->registration_status = RegistrationStatus::Approved;
             }
         });
     }
@@ -91,6 +107,16 @@ class User extends Authenticatable
         return $this->hasMany(Issue::class, 'assigned_to');
     }
 
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'approved_by');
+    }
+
+    public function rejector(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'rejected_by');
+    }
+
     public function scopeAdmins(Builder $query): Builder
     {
         return $query->where('role', UserRole::Admin->value);
@@ -105,6 +131,8 @@ class User extends Authenticatable
     {
         return $query
             ->where('is_active', true)
+            ->where('registration_status', RegistrationStatus::Approved->value)
+            ->whereNotNull('email_verified_at')
             ->where('role', UserRole::Staff->value)
             ->where(function (Builder $sub): void {
                 $sub->whereJsonContains('permissions', FeaturePermission::ViewAssignedIssues->value)
@@ -135,6 +163,10 @@ class User extends Authenticatable
 
     public function hasPermission(FeaturePermission|string $permission): bool
     {
+        if (! $this->is_active || ! $this->isRegistrationApproved() || ! $this->hasVerifiedEmail()) {
+            return false;
+        }
+
         $key = $permission instanceof FeaturePermission ? $permission->value : $permission;
 
         if (! in_array($key, FeaturePermission::allowedForRole((string) $this->role), true)) {
@@ -168,6 +200,34 @@ class User extends Authenticatable
     public function roleLabel(): string
     {
         return UserRole::tryFrom((string) $this->role)?->label() ?? ucfirst((string) $this->role);
+    }
+
+    public function isRegistrationApproved(): bool
+    {
+        return $this->registration_status === RegistrationStatus::Approved;
+    }
+
+    public function isRegistrationPending(): bool
+    {
+        return $this->registration_status === RegistrationStatus::Pending;
+    }
+
+    public function isRegistrationRejected(): bool
+    {
+        return $this->registration_status === RegistrationStatus::Rejected;
+    }
+
+    public function authenticatedRouteName(): string
+    {
+        if (! $this->hasVerifiedEmail()) {
+            return 'verification.notice';
+        }
+
+        if (! $this->isRegistrationApproved()) {
+            return 'registration.status';
+        }
+
+        return $this->dashboardRouteName();
     }
 
     public function dashboardRouteName(): string

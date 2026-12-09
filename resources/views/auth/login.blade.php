@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', 'Student Login')
+@section('title', 'Sign In')
 
 @php
     $preview = request()->routeIs('preview.*');
@@ -14,7 +14,7 @@
         <div class="d-lg-none mb-5"><x-brand /></div>
         <a class="auth-link small d-inline-flex align-items-center gap-1 mb-4" href="{{ route('home') }}">← Return to home</a>
         <h1 class="auth-heading mb-2">Welcome back</h1>
-        <p class="text-muted-cf mb-4">Sign in to manage your campus issue reports.</p>
+        <p class="text-muted-cf mb-4">Sign in to access your approved CampusFix account.</p>
 
         @if ($preview || !$canSubmit)
             <div class="preview-notice mb-4" role="status"><strong>Frontend preview:</strong> authentication is not connected, so this form cannot sign you in.</div>
@@ -49,10 +49,6 @@
             </form>
         </div>
 
-        @if ($preview)
-            <p class="text-center text-muted-cf small mt-4 mb-0">New to CampusFix? <a class="auth-link {{ $registerUrl === '#' ? 'pe-none opacity-50' : '' }}" href="{{ $registerUrl }}">Create a student account</a></p>
-        @else
-            <p class="text-center text-muted-cf small mt-4 mb-0">Need an account? Accounts are created and managed by the CampusFix Administrator.</p>
-        @endif
+        <p class="text-center text-muted-cf small mt-4 mb-0">New to CampusFix? <a class="auth-link {{ $registerUrl === '#' ? 'pe-none opacity-50' : '' }}" href="{{ $registerUrl }}">Create an account</a></p>
     </div>
 @endsection

@@ -1,7 +1,8 @@
 @php
     $previewLogin = app()->environment('local') && Route::has('preview.login') ? route('preview.login') : null;
     $loginUrl = Route::has('login') ? route('login') : $previewLogin;
-    $portalUrl = auth()->check() ? route(auth()->user()->dashboardRouteName()) : null;
+    $registerUrl = Route::has('register') ? route('register') : null;
+    $portalUrl = auth()->check() ? route(auth()->user()->authenticatedRouteName()) : null;
 @endphp
 
 <nav class="navbar navbar-expand-lg fixed-top site-navbar" data-site-navbar aria-label="Primary navigation">
@@ -24,6 +25,7 @@
                 @if ($portalUrl)
                     <a class="btn btn-primary" href="{{ $portalUrl }}">Open Portal</a>
                 @elseif ($loginUrl)
+                    @if ($registerUrl)<a class="btn btn-outline-primary" href="{{ $registerUrl }}">Create Account</a>@endif
                     <a class="btn btn-primary" href="{{ $loginUrl }}">Sign In</a>
                 @else
                     <span class="auth-placeholder" aria-disabled="true" title="Login will be available when authentication is connected">

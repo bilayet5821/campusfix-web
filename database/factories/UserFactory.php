@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\FeaturePermission;
+use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
 use App\Models\Department;
 use App\Models\User;
@@ -36,6 +37,11 @@ class UserFactory extends Factory
             'role' => UserRole::Student->value,
             'permissions' => null,
             'is_active' => true,
+            'registration_status' => RegistrationStatus::Approved,
+            'approved_at' => now(),
+            'approved_by' => null,
+            'rejected_at' => null,
+            'rejected_by' => null,
             'department_id' => Department::factory(),
             'phone' => fake()->numerify('017########'),
             'remember_token' => Str::random(10),
@@ -93,6 +99,28 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'is_active' => false,
+        ]);
+    }
+
+    public function pending(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'permissions' => [],
+            'registration_status' => RegistrationStatus::Pending,
+            'approved_at' => null,
+            'approved_by' => null,
+        ]);
+    }
+
+    public function rejected(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'permissions' => [],
+            'is_active' => false,
+            'registration_status' => RegistrationStatus::Rejected,
+            'approved_at' => null,
+            'approved_by' => null,
+            'rejected_at' => now(),
         ]);
     }
 

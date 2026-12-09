@@ -33,3 +33,23 @@ document.querySelectorAll('form[data-validate]').forEach((form) => {
         form.classList.add('was-validated');
     });
 });
+
+document.querySelectorAll('[data-registration-form]').forEach((form) => {
+    const role = form.querySelector('[data-registration-role]');
+    const wrapper = form.querySelector('[data-student-id-field]');
+    const studentId = wrapper?.querySelector('input');
+
+    const updateStudentId = () => {
+        const isStudent = role?.value === 'student';
+
+        if (wrapper) wrapper.hidden = !isStudent;
+        if (studentId) {
+            studentId.disabled = !isStudent;
+            studentId.required = isStudent;
+            if (!isStudent) studentId.value = '';
+        }
+    };
+
+    role?.addEventListener('change', updateStudentId);
+    updateStudentId();
+});

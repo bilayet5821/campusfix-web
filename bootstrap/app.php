@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountEligible;
 use App\Http\Middleware\EnsureUserHasPermission;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
@@ -38,12 +39,13 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->alias([
+            'account.eligible' => EnsureAccountEligible::class,
             'role' => EnsureUserHasRole::class,
             'permission' => EnsureUserHasPermission::class,
         ]);
 
         $middleware->redirectGuestsTo(fn (Request $request): string => route('login'));
-        $middleware->redirectUsersTo(fn (Request $request): string => route($request->user()?->dashboardRouteName() ?? 'home'));
+        $middleware->redirectUsersTo(fn (Request $request): string => route($request->user()?->authenticatedRouteName() ?? 'home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

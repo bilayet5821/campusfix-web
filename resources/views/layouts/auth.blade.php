@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#07182f">
-    <title>@yield('title', 'Student Access') — CampusFix</title>
+    <title>@yield('title', 'Account Access') — CampusFix</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="auth-page">
@@ -15,7 +15,7 @@
             <div class="auth-showcase-inner">
                 <x-brand light />
                 <div class="my-auto py-5">
-                    <p class="text-uppercase small fw-bold mb-3" style="color: #83e8dd; letter-spacing: .12em;">Student issue reporting</p>
+                    <p class="text-uppercase small fw-bold mb-3" style="color: #83e8dd; letter-spacing: .12em;">Secure campus access</p>
                     <h1>Campus concerns, clearly connected to action.</h1>
                     <p class="fs-5 mt-4">Report what needs attention, follow progress, and receive resolution updates through one organized platform.</p>
                     <div class="d-grid gap-3 mt-5">
