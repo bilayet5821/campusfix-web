@@ -122,7 +122,7 @@ Implemented feature permissions:
 
 The access editor shows only permissions relevant to the selected role. Server validation rejects invalid combinations and permission dependencies. It also prevents self-lockout and removal of the final active Administrator with user-management access.
 
-Public self-registration supports Student, Teacher, and Maintenance Staff accounts. Students must verify their email before portal access. Teacher and Maintenance Staff requests receive no role permissions until an Administrator approves them. Administrator accounts can only be created or promoted through protected Admin user management or the secure initial-Administrator command.
+Public self-registration supports Student, Teacher, and Maintenance Staff accounts. Students receive immediate portal access after registration. Teacher and Maintenance Staff requests receive no role permissions until an Administrator approves them. Email verification is not part of the final-project authentication flow. Administrator accounts can only be created or promoted through protected Admin user management or the secure initial-Administrator command.
 
 ## Technology stack
 
@@ -167,7 +167,7 @@ Important architectural boundaries:
 | Module | Implemented functionality |
 |---|---|
 | Public website | Responsive landing page, feature overview, workflow explanation, and login entry point |
-| Authentication | Public role registration, signed email verification/resend, approval status, login throttling, role-aware redirects, and secure logout |
+| Authentication | Public role registration, approval-gated Teacher/Staff access, login throttling, role-aware redirects, and secure logout |
 | Reporter dashboard | Personal report statistics, recent reports, activity, tips, and empty states |
 | Issue reporting | Guided validated form, building/room selection, category and priority, description, accuracy confirmation, and image previews |
 | My reports | Ownership-scoped search, status/category filters, pagination, responsive cards/table, and issue details |
@@ -376,7 +376,7 @@ No public storage link is required for issue images; files are intentionally ser
 
 Use the dedicated [alwaysdata FREE deployment runbook](docs/alwaysdata-free-deployment.md). It includes the PHP 8.5 and extension audit, exact public document root, production environment template, local Vite artifact workflow, safe migration procedure, secure first-administrator command, HTTPS/proxy configuration, resource limits, and first/subsequent SSH deployment commands.
 
-For V2.1, also follow the [registration and SMTP deployment checklist](docs/v2.1-registration-deployment.md) before applying the additive approval-state migration.
+For the final authentication workflow, also follow the [registration and approval deployment checklist](docs/v2.1-registration-deployment.md). It explains the retained backward-compatible schema and approval-state checks.
 
 Production must use `.env.alwaysdata.example` only as a template. Keep the real `.env` at mode `600`, never commit it, never regenerate an established `APP_KEY`, and never expose a database or administrator password in a command argument.
 
@@ -422,7 +422,6 @@ Implemented safeguards include:
 - secure logout with session invalidation and CSRF-token regeneration;
 - CSRF protection on state-changing forms;
 - active-account enforcement on login and protected requests;
-- signed, expiring email verification links with throttled resend;
 - rate-limited public registration with an explicit non-Administrator role allowlist;
 - approval-gated Teacher and Maintenance Staff permissions with transactional Administrator decisions;
 - role-ceiling feature permissions that reject privileges outside the account type;
@@ -485,10 +484,10 @@ php artisan route:list --except-vendor
 Verified final result:
 
 ```text
-53 tests passed (491 assertions)
+54 tests passed (504 assertions)
 ```
 
-The feature suite covers authentication and role-specific redirects, public registration, signed email verification and resend, registration throttling, Administrator approval/rejection, mass-assignment and role-escalation resistance, inactive/pending/rejected account blocking, role ceilings, invalid role-permission combinations, account protections, Student/Teacher ownership, staff assignment scoping, attachment authorization, reassignment revocation, forged staff fields, workflow transitions, private-note redaction, upload security, filtering/pagination, location validation, seeder safety, XSS escaping, and local-only previews.
+The feature suite covers authentication and role-specific redirects, immediate Student access, approval-gated Teacher/Staff registration, registration throttling, Administrator approval/rejection, mass-assignment and role-escalation resistance, inactive/pending/rejected account blocking, role ceilings, invalid role-permission combinations, account protections, Student/Teacher ownership, staff assignment scoping, attachment authorization, reassignment revocation, forged staff fields, workflow transitions, private-note redaction, upload security, filtering/pagination, location validation, seeder safety, XSS escaping, and local-only previews.
 
 The result above was produced with Laravel's in-memory SQLite test configuration. Browser-driven end-to-end, cross-browser, assistive-technology, and live MySQL workflow testing remain manual verification tasks.
 

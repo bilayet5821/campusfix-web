@@ -11,9 +11,6 @@ This document defines the production interfaces expected by the Blade frontend. 
 | POST | `login.store` | Authenticate a user |
 | GET | `register` | Public Student, Teacher, or Maintenance Staff registration form |
 | POST | `register.store` | Store a rate-limited public registration |
-| GET | `verification.notice` | Email verification prompt |
-| GET | `verification.verify` | Signed email verification endpoint |
-| POST | `verification.send` | Throttled verification-email resend |
 | GET | `registration.status` | Pending or rejected registration status |
 | POST | `logout` | End the authenticated session |
 | GET | `student.dashboard` | Student dashboard |
@@ -38,7 +35,7 @@ This document defines the production interfaces expected by the Blade frontend. 
 | PATCH | `admin.registrations.approve` | Approve a pending role request and grant role defaults |
 | PATCH | `admin.registrations.reject` | Reject and deactivate a pending role request |
 
-Public registration permits only `student`, `teacher`, and `staff`. It never accepts permissions, active state, approval state, or the `admin` role from public input. Students require verified email. Teacher and Staff registrations start pending with no permissions and require an Administrator with `manage_users` to approve them. Protected Admin user management remains able to create and manage every role. Student show routes enforce ownership server-side.
+Public registration permits only `student`, `teacher`, and `staff`. It never accepts permissions, active state, approval state, or the `admin` role from public input. Students are approved immediately and redirect to their dashboard. Teacher and Staff registrations start pending with no permissions and require an Administrator with `manage_users` to approve them. Email verification is not an authentication or authorization requirement. Protected Admin user management remains able to create and manage every role. Student show routes enforce ownership server-side.
 
 ## Form fields
 
@@ -158,4 +155,4 @@ Search should match at least `reference_number` and `title`. All filters should 
 
 On successful mutations, redirect to an appropriate named route with a `success` flash message. On operational failure, use `error`. Standard Laravel validation errors are rendered automatically through `$errors` and `old()`.
 
-After login, redirect students to `student.dashboard` and admins to `admin.dashboard`. After logout, redirect to `home` or `login`.
+After login, redirect approved Students and Teachers to `student.dashboard`, approved Maintenance Staff to `staff.dashboard`, and Administrators to `admin.dashboard`. Pending Teacher/Staff accounts redirect to `registration.status`. After logout, redirect to `home` or `login`.

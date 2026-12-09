@@ -7,11 +7,9 @@ use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
 use App\Models\Department;
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -33,7 +31,7 @@ class RegistrationTest extends TestCase
             ->assertDontSee($inactive->name);
     }
 
-    public function test_student_registration_is_unverified_but_approved_and_sends_verification_email(): void
+    public function test_student_registration_is_approved_and_can_access_dashboard_immediately(): void
     {
         Notification::fake();
         $department = Department::factory()->create();
@@ -41,7 +39,7 @@ class RegistrationTest extends TestCase
         $this->post(route('register.store'), $this->payload($department, [
             'email' => 'STUDENT@EXAMPLE.EDU',
             'student_id' => 'CF-2026-1001',
-        ]))->assertRedirect(route('verification.notice'));
+        ]))->assertRedirect(route('student.dashboard'));
 
         $student = User::query()->where('email', 'student@example.edu')->firstOrFail();
 
@@ -49,11 +47,11 @@ class RegistrationTest extends TestCase
         $this->assertSame(UserRole::Student->value, $student->role);
         $this->assertSame(RegistrationStatus::Approved, $student->registration_status);
         $this->assertSame(FeaturePermission::defaultsForRole(UserRole::Student), $student->permissions);
-        $this->assertFalse($student->hasVerifiedEmail());
+        $this->assertNull($student->email_verified_at);
         $this->assertTrue(Hash::check('Secure!Campus2026', $student->password));
-        Notification::assertSentTo($student, VerifyEmail::class);
+        Notification::assertNothingSent();
 
-        $this->get(route('student.dashboard'))->assertRedirect(route('verification.notice'));
+        $this->get(route('student.dashboard'))->assertOk();
     }
 
     public function test_teacher_registration_cannot_mass_assign_privileges_or_approval(): void
@@ -72,15 +70,51 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->post(route('register.store'), $payload)
-            ->assertRedirect(route('verification.notice'));
+            ->assertRedirect(route('registration.status'));
 
         $teacher = User::query()->where('email', 'teacher@example.edu')->firstOrFail();
 
         $this->assertSame(RegistrationStatus::Pending, $teacher->registration_status);
         $this->assertSame([], $teacher->permissions);
         $this->assertTrue($teacher->is_active);
+        $this->assertNull($teacher->email_verified_at);
         $this->assertNull($teacher->approved_by);
         $this->assertFalse($teacher->hasPermission(FeaturePermission::ManageUsers));
+        $this->get(route('student.dashboard'))->assertRedirect(route('registration.status'));
+    }
+
+    public function test_staff_registration_stays_pending_until_admin_approval_then_allows_access(): void
+    {
+        $department = Department::factory()->create();
+
+        $this->post(route('register.store'), $this->payload($department, [
+            'role' => UserRole::Staff->value,
+            'email' => 'maintenance@example.edu',
+            'student_id' => null,
+        ]))->assertRedirect(route('registration.status'));
+
+        $staff = User::query()->where('email', 'maintenance@example.edu')->firstOrFail();
+        $this->assertSame(RegistrationStatus::Pending, $staff->registration_status);
+        $this->assertSame([], $staff->permissions);
+        $this->assertNull($staff->email_verified_at);
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), [
+            'email' => $staff->email,
+            'password' => 'Secure!Campus2026',
+        ])->assertRedirect(route('registration.status'));
+        $this->get(route('staff.dashboard'))->assertRedirect(route('registration.status'));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->patch(route('admin.registrations.approve', $staff))
+            ->assertSessionHas('success');
+
+        $staff->refresh();
+        $this->assertSame(RegistrationStatus::Approved, $staff->registration_status);
+        $this->assertSame(FeaturePermission::defaultsForRole(UserRole::Staff), $staff->permissions);
+        $this->assertNull($staff->email_verified_at);
+        $this->actingAs($staff)->get(route('staff.dashboard'))->assertOk();
     }
 
     public function test_public_registration_rejects_admin_role_and_invalid_or_duplicate_identity_data(): void
@@ -125,38 +159,22 @@ class RegistrationTest extends TestCase
         $this->post(route('register.store'), $payload)->assertTooManyRequests();
     }
 
-    public function test_signed_email_verification_and_resend_are_secure(): void
+    public function test_unverified_approved_accounts_are_not_blocked_and_verification_routes_are_removed(): void
     {
-        Notification::fake();
         $student = User::factory()->student()->unverified()->create();
+        $teacher = User::factory()->teacher()->unverified()->create();
 
-        $this->actingAs($student)
-            ->post(route('verification.send'))
-            ->assertSessionHas('status');
-        $this->post(route('verification.send'))->assertSessionHas('status');
-        $this->post(route('verification.send'))->assertSessionHas('status');
-        $this->post(route('verification.send'))->assertTooManyRequests();
-        Notification::assertSentToTimes($student, VerifyEmail::class, 3);
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk();
+        $this->actingAs($teacher)->get(route('student.dashboard'))->assertOk();
 
-        $invalidUrl = route('verification.verify', [
-            'id' => $student->id,
-            'hash' => 'invalid-hash',
-        ]);
-        $this->get($invalidUrl)->assertForbidden();
-
-        $verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes(60),
-            ['id' => $student->id, 'hash' => sha1($student->getEmailForVerification())]
-        );
-
-        $this->get($verificationUrl)->assertRedirect(route('student.dashboard'));
-        $this->assertTrue($student->fresh()->hasVerifiedEmail());
+        $this->assertFalse(app('router')->has('verification.notice'));
+        $this->assertFalse(app('router')->has('verification.verify'));
+        $this->assertFalse(app('router')->has('verification.send'));
     }
 
-    public function test_verified_pending_teacher_is_blocked_until_admin_approval(): void
+    public function test_pending_teacher_is_blocked_until_admin_approval_without_email_verification(): void
     {
-        $teacher = User::factory()->teacher()->pending()->create();
+        $teacher = User::factory()->teacher()->pending()->unverified()->create();
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($teacher)
@@ -180,6 +198,7 @@ class RegistrationTest extends TestCase
         $this->assertSame(RegistrationStatus::Approved, $teacher->registration_status);
         $this->assertSame(FeaturePermission::defaultsForRole(UserRole::Teacher), $teacher->permissions);
         $this->assertSame($admin->id, $teacher->approved_by);
+        $this->assertNull($teacher->email_verified_at);
         $this->actingAs($teacher)->get(route('student.dashboard'))->assertOk();
     }
 

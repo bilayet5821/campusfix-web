@@ -103,8 +103,6 @@
                                         <span class="badge text-bg-warning text-dark">Pending approval</span>
                                     @elseif ($account->isRegistrationRejected())
                                         <span class="badge text-bg-danger">Rejected</span>
-                                    @elseif (! $account->hasVerifiedEmail())
-                                        <span class="badge text-bg-warning text-dark">Email unverified</span>
                                     @elseif ($account->is_active)
                                         <span class="badge text-bg-success bg-opacity-10 text-success border border-success-subtle">Active</span>
                                     @else

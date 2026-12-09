@@ -6,8 +6,6 @@ use App\Enums\FeaturePermission;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
-use Illuminate\Auth\MustVerifyEmail;
-use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,10 +13,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable implements MustVerifyEmailContract
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, MustVerifyEmail, Notifiable;
+    use HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -132,7 +130,6 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return $query
             ->where('is_active', true)
             ->where('registration_status', RegistrationStatus::Approved->value)
-            ->whereNotNull('email_verified_at')
             ->where('role', UserRole::Staff->value)
             ->where(function (Builder $sub): void {
                 $sub->whereJsonContains('permissions', FeaturePermission::ViewAssignedIssues->value)
@@ -163,7 +160,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
 
     public function hasPermission(FeaturePermission|string $permission): bool
     {
-        if (! $this->is_active || ! $this->isRegistrationApproved() || ! $this->hasVerifiedEmail()) {
+        if (! $this->is_active || ! $this->isRegistrationApproved()) {
             return false;
         }
 
@@ -219,10 +216,6 @@ class User extends Authenticatable implements MustVerifyEmailContract
 
     public function authenticatedRouteName(): string
     {
-        if (! $this->hasVerifiedEmail()) {
-            return 'verification.notice';
-        }
-
         if (! $this->isRegistrationApproved()) {
             return 'registration.status';
         }

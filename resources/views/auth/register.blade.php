@@ -16,7 +16,7 @@
         <div class="d-lg-none mb-5"><x-brand /></div>
         <a class="auth-link small d-inline-flex align-items-center gap-1 mb-4" href="{{ route('home') }}">&larr; Return to home</a>
         <h1 class="auth-heading mb-2">Create your CampusFix account</h1>
-        <p class="text-muted-cf mb-4">Students verify their email before access. Teacher and Maintenance Staff requests also require Administrator approval.</p>
+        <p class="text-muted-cf mb-4">Students receive immediate portal access. Teacher and Maintenance Staff requests require Administrator approval.</p>
 
         @if ($preview || !$canSubmit)
             <div class="preview-notice mb-4" role="status"><strong>Frontend preview:</strong> registration is not connected. Your information will not be submitted.</div>

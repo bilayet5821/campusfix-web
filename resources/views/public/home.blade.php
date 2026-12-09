@@ -215,7 +215,7 @@
                 <div class="position-relative" style="z-index: 1;">
                     <span class="section-label">Ready for what comes next</span>
                     <h2 class="section-title" id="cta-title">A better way to speak up about campus issues</h2>
-                    <p class="section-intro mb-4">Students can register and verify their email directly. Teacher and Maintenance Staff requests are reviewed by a CampusFix Administrator before permissions are enabled.</p>
+                    <p class="section-intro mb-4">Students can register and access their portal directly. Teacher and Maintenance Staff requests are reviewed by a CampusFix Administrator before permissions are enabled.</p>
                     @if ($ctaUrl)
                         <a class="btn btn-primary btn-lg" href="{{ $ctaUrl }}">{{ auth()->check() ? 'Go to Your Portal' : 'Sign In to CampusFix' }}</a>
                     @else
