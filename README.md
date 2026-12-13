@@ -17,6 +17,13 @@
 
 </div>
 
+## 🌐 Live Demo
+
+Explore the deployed CampusFix web application.
+
+**[Launch CampusFix →](https://campusfix-bilayet.alwaysdata.net/)**
+
+Hosted on Alwaysdata.
 ## Project Overview
 
 CampusFix is a responsive, server-rendered **Laravel 12** application that turns fragmented campus maintenance complaints into traceable, role-aware workflows. Students and teachers can report issues and monitor updates, while assigned maintenance staff and administrators coordinate resolution through controlled dashboards.
