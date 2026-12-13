@@ -1,10 +1,74 @@
+<div align="center">
+
+<img src="docs/portfolio/banner.svg" alt="CampusFix — Smart Campus Issue Reporting and Resolution Management" width="100%" />
+
 # CampusFix
 
-**Smart Campus Issue Reporting and Resolution Management System**
+**Smart Campus Issue Reporting & Resolution Management System**
 
-CampusFix is a responsive Laravel web application for reporting, tracking, assigning, and resolving campus facility and technology issues. It was developed as the final project for **CSE 416 — Web Engineering Lab**.
+![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/Frontend-Blade%20%2B%20Bootstrap-7952B3?style=flat-square&logo=bootstrap&logoColor=white)
+![MySQL](https://img.shields.io/badge/Database-MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-54%20passed-238636?style=flat-square)
+![Type](https://img.shields.io/badge/Project-Academic%20MVP-155E75?style=flat-square)
 
-The system gives students and teachers a focused reporter portal, while maintenance staff and administrators receive permission-controlled operational tools. CampusFix is an academic project and is not presented as an officially deployed or endorsed university service.
+**[Features](#key-features-and-workflows) · [Screenshots](#screenshots) · [Architecture](#system-architecture) · [Setup](#installation-on-windows-with-xampp-and-mysql) · [Testing](#automated-tests) · [Contributors](#collaboration-and-contributors)**
+
+</div>
+
+## Project Overview
+
+CampusFix is a responsive, server-rendered **Laravel 12** application that turns fragmented campus maintenance complaints into traceable, role-aware workflows. Students and teachers can report issues and monitor updates, while assigned maintenance staff and administrators coordinate resolution through controlled dashboards.
+
+**Problem:** Informal issue reporting often lacks consistent assignment, progress visibility and accountability.
+
+**Solution:** Structured reporting, priority and status tracking, permission-scoped workspaces, protected evidence uploads and auditable issue history — implemented with Laravel MVC, Blade, Bootstrap and relational storage.
+
+| Report access | Roles | Verified test result* | Image evidence |
+|:---:|:---:|:---:|:---:|
+| Ownership- and assignment-scoped | **4**: Student, Teacher, Staff, Admin | **54 tests · 504 assertions** | **Up to 5 images/report** |
+
+*As reported in the project's existing documentation using in-memory SQLite; not an independently rerun test or production certification.*
+
+> **Scope:** Academic final project for **CSE 416 — Web Engineering Lab** at Daffodil International University. This repository does not claim official university deployment or endorsement.
+
+## Application Preview
+
+<p align="center"><img src="docs/portfolio/landing.webp" alt="CampusFix responsive landing page" width="95%" /></p>
+
+<table>
+<tr><th align="center">Student Dashboard</th><th align="center">Administrator Dashboard</th></tr>
+<tr><td><img src="docs/portfolio/student-dashboard.webp" alt="Student dashboard with report statistics and recent reports" width="100%" /></td><td><img src="docs/portfolio/admin-dashboard.webp" alt="Administrator dashboard with report analytics and activity" width="100%" /></td></tr>
+</table>
+
+## Engineering Highlights
+
+| Area | Implemented engineering capability |
+|---|---|
+| **Identity & access** | Session authentication, protected role entry points, approval-gated Teacher/Staff registration, role ceilings and per-record authorization |
+| **Issue lifecycle** | Submitted → Under Review → In Progress → Resolved → Closed, with rejection/reopening and auditable history |
+| **Operational workflows** | Reporter-specific reports, staff assignment-scoped work, admin triage, assignments, priorities and public/private notes |
+| **Data integrity** | Eloquent ORM, Form Request validation, row locks, transactional status-history updates and relational constraints |
+| **Evidence security** | Limited image uploads, private attachment storage and authorized file streaming |
+| **Quality checks** | PHPUnit feature and regression suite covering authentication, access boundaries, workflow, upload security and data visibility |
+
+## High-Level Architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser] --> UI[Blade / Bootstrap / JavaScript]
+    UI --> Routes[Laravel Web Routes & Middleware]
+    Routes --> Auth[Session Auth & Role Permissions]
+    Auth --> Controllers[Controllers / Form Requests / Policies]
+    Controllers --> Models[Eloquent Models & Transactions]
+    Models --> DB[(MySQL / SQLite)]
+    Controllers --> Files[(Private Attachments)]
+```
+
+The architecture is a **server-rendered Laravel MVC application**, not a React SPA. See the detailed [system architecture](#system-architecture), [database design](#database-design) and [security](#security) sections below.
+
+---
 
 ## Table of contents
 
@@ -221,7 +285,7 @@ If Windows uses XAMPP's PHP, ensure `C:\xampp\php` is on `PATH`, or run PHP usin
 ### 1. Obtain the project and install dependencies
 
 ```powershell
-git clone <repository-url>
+git clone https://github.com/bilayet5821/campusfix-web.git
 cd campusfix-web
 composer install
 npm install
@@ -450,19 +514,16 @@ Security-related limitations:
 
 ## Screenshots
 
-Replace these placeholders with final screenshots before presentation if desired. No external or fabricated screenshots are included in the repository documentation.
+The following screenshots show real application interfaces supplied for this portfolio update. The public landing-page illustration is a UI preview, not evidence of live issue records; the student dashboard shows an empty state, while the administrator dashboard shows populated sample data.
 
-| Screen | Placeholder |
-|---|---|
-| Public landing page | _Screenshot placeholder — desktop and mobile landing page_ |
-| Login | _Screenshot placeholder — authentication screen_ |
-| Reporter dashboard | _Screenshot placeholder — statistics, reports, and activity_ |
-| New issue report | _Screenshot placeholder — guided form and attachment preview_ |
-| Issue details | _Screenshot placeholder — metadata, attachments, and status timeline_ |
-| Staff dashboard | _Screenshot placeholder — assigned-work totals and activity_ |
-| Administrator dashboard | _Screenshot placeholder — campus-wide totals and distributions_ |
-| Issue management | _Screenshot placeholder — filters and update workflow_ |
-| Account permissions | _Screenshot placeholder — user role and feature access editor_ |
+| Public landing page | Student portal |
+|:---:|:---:|
+| ![CampusFix public landing page](docs/portfolio/landing.webp) | ![CampusFix student dashboard with empty report state](docs/portfolio/student-dashboard.webp) |
+
+<p align="center"><strong>Administrator operations dashboard</strong></p>
+<p align="center"><img src="docs/portfolio/admin-dashboard.webp" alt="CampusFix administrator dashboard showing example issue totals, submissions and activity" width="94%" /></p>
+
+Additional screens worth documenting later: reporting form, issue detail/history, staff assignment dashboard and role-permission editor. No fabricated images have been included.
 
 ## Automated tests
 

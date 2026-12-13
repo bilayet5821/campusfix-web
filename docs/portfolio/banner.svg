@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+<title id="title">CampusFix</title><desc id="desc">Smart campus issue reporting and resolution management system</desc>
+<defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#081b33"/><stop offset="1" stop-color="#14547b"/></linearGradient></defs>
+<rect width="1200" height="300" rx="16" fill="url(#bg)"/>
+<g fill="none" stroke="#6bd6df" opacity=".2"><path d="M825 0v300M885 0v300M945 0v300M1005 0v300M1065 0v300M1125 0v300"/><path d="M800 50h400M800 110h400M800 170h400M800 230h400"/></g>
+<rect x="54" y="55" width="6" height="188" rx="3" fill="#41c6d3"/>
+<g font-family="Arial, Helvetica, sans-serif"><text x="85" y="93" font-size="20" letter-spacing="3" fill="#8cf2ed">FULL-STACK WEB ENGINEERING</text><text x="85" y="163" font-size="67" font-weight="bold" fill="#ffffff">CampusFix</text><text x="85" y="206" font-size="29" fill="#c0f0fb">Report. Track. Resolve.</text><text x="85" y="245" font-size="21" fill="#cfdee8">Laravel 12 · Role-Based Access · Issue Lifecycle · Secure Workflows</text></g>
+<g transform="translate(1003 76)" fill="none" stroke="#99f6e4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="105" height="125" rx="13"/><path d="M34 42h49M34 66h49M34 91h28M68 97l14 14 34-39"/></g>
+</svg>
